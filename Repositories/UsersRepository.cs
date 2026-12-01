@@ -211,6 +211,29 @@ public class UsersRepository : IUsersRepository
         return users.FirstOrDefault();
     }
 
+    public async Task<bool> PhoneNumberExistsAsync(
+        string phoneNumber,
+        long? excludedUserId,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = CreateConnection();
+        await using var cmd = new SqlCommand(
+            """
+            SELECT CASE WHEN EXISTS (
+                SELECT 1 FROM dbo.Users
+                WHERE LTRIM(RTRIM(PhoneNumber)) = @PhoneNumber
+                  AND (@ExcludedUserId IS NULL OR UserId <> @ExcludedUserId)
+            ) THEN 1 ELSE 0 END
+            """,
+            connection);
+        cmd.Parameters.Add("@PhoneNumber", SqlDbType.NVarChar, 20).Value =
+            phoneNumber.Trim();
+        cmd.Parameters.Add("@ExcludedUserId", SqlDbType.BigInt).Value =
+            excludedUserId.HasValue ? excludedUserId.Value : DBNull.Value;
+        await connection.OpenAsync(cancellationToken);
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken)) == 1;
+    }
+
     public async Task<UserDto?> CreateAsync(
         SaveUserRequest request, CancellationToken cancellationToken)
     {

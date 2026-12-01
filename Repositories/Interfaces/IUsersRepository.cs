@@ -15,6 +15,11 @@ public interface IUsersRepository
         long id,
         CancellationToken cancellationToken);
 
+    Task<bool> PhoneNumberExistsAsync(
+        string phoneNumber,
+        long? excludedUserId,
+        CancellationToken cancellationToken);
+
     Task<UserDto?> CreateAsync(
         SaveUserRequest request,
         CancellationToken cancellationToken);

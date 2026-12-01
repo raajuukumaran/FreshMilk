@@ -94,6 +94,17 @@ public class UsersController : ControllerBase
         [FromBody] SaveUserRequest request,
         CancellationToken cancellationToken)
     {
+        request.PhoneNumber = request.PhoneNumber?.Trim() ?? string.Empty;
+        if (await _repository.PhoneNumberExistsAsync(
+            request.PhoneNumber, null, cancellationToken))
+        {
+            return Conflict(new
+            {
+                success = false,
+                message = "This mobile number is already registered."
+            });
+        }
+
         if (string.IsNullOrWhiteSpace(request.Password))
         {
             return BadRequest(new
@@ -147,6 +158,16 @@ public class UsersController : ControllerBase
     {
         try
         {
+            request.PhoneNumber = request.PhoneNumber?.Trim() ?? string.Empty;
+            if (await _repository.PhoneNumberExistsAsync(
+                request.PhoneNumber, id, cancellationToken))
+            {
+                return Conflict(new
+                {
+                    success = false,
+                    message = "This mobile number is already registered to another user."
+                });
+            }
             var user = await _repository.UpdateAsync(
                 id, request, cancellationToken);
 

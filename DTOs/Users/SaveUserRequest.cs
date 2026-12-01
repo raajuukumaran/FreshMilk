@@ -5,8 +5,8 @@ namespace FreshMilk.API.DTOs.Users;
 public class SaveUserRequest
 {
     [Required]
-    [RegularExpression("^(owner|supplier|consumer)$",
-        ErrorMessage = "Role must be owner, supplier, or consumer.")]
+    [RegularExpression("^(owner|manager|worker|supplier|consumer)$",
+        ErrorMessage = "Role must be owner, manager, worker, supplier, or consumer.")]
     public string UserRole { get; set; } = "consumer";
 
     [Required, StringLength(100, MinimumLength = 2)]

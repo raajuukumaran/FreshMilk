@@ -174,6 +174,7 @@ public sealed class ExpoPushService : IExpoPushService
     {
         public required string To { get; init; }
         public string Sound { get; init; } = "default";
+        public string ChannelId { get; init; } = "default";
         public required string Title { get; init; }
         public required string Body { get; init; }
         public object? Data { get; init; }

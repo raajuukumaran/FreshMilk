@@ -166,6 +166,8 @@ public class AuthRepository : IAuthRepository
             ProfileImageUrl = GetOptionalString(reader, "ProfileImageUrl")
         };
 
+        await UpdateLastLoginAsync(connection, result.User.UserId, cancellationToken);
+
         return result;
     }
 
@@ -187,7 +189,7 @@ public class AuthRepository : IAuthRepository
             FROM dbo.Users
             WHERE PhoneNumber = @MobileNumber
                 AND IsActive = 1
-                AND UserRole IN (N'owner', N'supplier', N'consumer');
+                AND UserRole IN (N'owner', N'manager', N'worker', N'supplier', N'consumer');
             """,
             connection);
 
@@ -262,6 +264,8 @@ public class AuthRepository : IAuthRepository
                 cancellationToken);
         }
 
+        await UpdateLastLoginAsync(connection, user.UserId, cancellationToken);
+
         return new VerifyOtpResult
         {
             Success = true,
@@ -283,7 +287,7 @@ public class AuthRepository : IAuthRepository
             FROM dbo.Users
             WHERE PhoneNumber = @MobileNumber
                 AND IsActive = 1
-                AND UserRole IN (N'owner', N'supplier', N'consumer');
+                AND UserRole IN (N'owner', N'manager', N'worker', N'supplier', N'consumer');
             """,
             connection);
         selectCommand.Parameters.Add(
@@ -378,9 +382,10 @@ public class AuthRepository : IAuthRepository
         await using var command = new SqlCommand(
             """
             UPDATE dbo.Users
-            SET PasswordHash = @PasswordHash
+            SET PasswordHash = @PasswordHash,
+                UpdatedAt = CONVERT(DATETIME2, SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'India Standard Time')
             WHERE UserId = @UserId
-                AND UserRole IN (N'owner', N'supplier', N'consumer')
+                AND UserRole IN (N'owner', N'manager', N'worker', N'supplier', N'consumer')
                 AND PasswordHash = @PreviousCredential;
             """,
             connection);
@@ -395,6 +400,23 @@ public class AuthRepository : IAuthRepository
             SqlDbType.NVarChar,
             500).Value = previousCredential;
 
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static async Task UpdateLastLoginAsync(
+        SqlConnection connection,
+        int userId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new SqlCommand(
+            """
+            UPDATE dbo.Users
+            SET LastLoginAt = CONVERT(DATETIME2, SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'India Standard Time'),
+                UpdatedAt = CONVERT(DATETIME2, SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'India Standard Time')
+            WHERE UserId = @UserId;
+            """,
+            connection);
+        command.Parameters.Add("@UserId", SqlDbType.Int).Value = userId;
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
