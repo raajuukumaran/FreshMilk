@@ -50,6 +50,15 @@ BEGIN
     CREATE INDEX IX_WorkAssignments_WorkerDate ON dbo.WorkAssignments (WorkerUserId, AssignmentDate DESC);
 END;
 
+IF EXISTS (
+    SELECT 1
+    FROM sys.columns
+    WHERE object_id = OBJECT_ID('dbo.WorkAssignments')
+      AND name = N'MilkType'
+      AND max_length < 1000
+)
+    ALTER TABLE dbo.WorkAssignments ALTER COLUMN MilkType NVARCHAR(500) NULL;
+
 IF OBJECT_ID('dbo.RouteStops', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.RouteStops (
@@ -70,7 +79,7 @@ BEGIN
         CompletedAt DATETIME2 NULL,
         Notes NVARCHAR(500) NULL,
         CONSTRAINT CK_RouteStops_StopType CHECK (StopType IN ('collect','supply')),
-        CONSTRAINT CK_RouteStops_Status CHECK (Status IN ('pending','arrived','completed','skipped')),
+        CONSTRAINT CK_RouteStops_Status CHECK (Status IN ('pending','arrived','completed','verified','skipped')),
         CONSTRAINT UQ_RouteStops_Sequence UNIQUE (RouteId, SequenceNo),
         CONSTRAINT FK_RouteStops_Route FOREIGN KEY (RouteId) REFERENCES dbo.DeliveryRoutes(RouteId) ON DELETE CASCADE,
         CONSTRAINT FK_RouteStops_Supply FOREIGN KEY (SupplyId) REFERENCES dbo.Supplies(SupplyId),

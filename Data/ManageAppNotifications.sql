@@ -66,8 +66,8 @@ BEGIN
     IF @ActorUserId IS NULL OR @ActorUserId <= 0
         THROW 50300, 'A valid actor user ID is required.', 1;
 
-    IF @ActorRole NOT IN (N'OWNER', N'SUPPLIER', N'CONSUMER')
-        THROW 50301, 'Role must be Owner, Supplier, or Consumer.', 1;
+    IF @ActorRole NOT IN (N'OWNER', N'MANAGER', N'WORKER', N'SUPPLIER', N'CONSUMER')
+        THROW 50301, 'Role must be Owner, Manager, Worker, Supplier, or Consumer.', 1;
 
     IF NOT EXISTS
     (
@@ -235,8 +235,8 @@ BEGIN
 
     IF @ActorUserId IS NULL OR @ActorUserId <= 0
         THROW 50400, 'A valid actor user ID is required.', 1;
-    IF @ActorRole NOT IN (N'OWNER', N'SUPPLIER', N'CONSUMER')
-        THROW 50401, 'Role must be Owner, Supplier, or Consumer.', 1;
+    IF @ActorRole NOT IN (N'OWNER', N'MANAGER', N'WORKER', N'SUPPLIER', N'CONSUMER')
+        THROW 50401, 'Role must be Owner, Manager, Worker, Supplier, or Consumer.', 1;
     IF NOT EXISTS
     (
         SELECT 1 FROM dbo.Users

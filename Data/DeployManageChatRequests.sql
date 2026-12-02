@@ -25,8 +25,8 @@ BEGIN
     IF @ActorUserId IS NULL OR @ActorUserId <= 0
         THROW 50220, 'A valid actor user ID is required.', 1;
 
-    IF @ActorRole NOT IN (N'OWNER', N'SUPPLIER', N'CONSUMER')
-        THROW 50221, 'Role must be Owner, Supplier, or Consumer.', 1;
+    IF @ActorRole NOT IN (N'OWNER', N'MANAGER', N'WORKER', N'SUPPLIER', N'CONSUMER')
+        THROW 50221, 'Role must be Owner, Manager, Worker, Supplier, or Consumer.', 1;
 
     IF NOT EXISTS
     (
@@ -76,8 +76,8 @@ BEGIN
             THROW 50223, 'Owners can start a chat directly.', 1;
         IF @TargetUserId IS NULL OR @TargetUserId <= 0 OR @TargetUserId = @ActorUserId
             THROW 50224, 'Choose a different active user to request.', 1;
-        IF @TargetRole NOT IN (N'OWNER', N'SUPPLIER', N'CONSUMER')
-            THROW 50225, 'Target role must be Owner, Supplier, or Consumer.', 1;
+        IF @TargetRole NOT IN (N'OWNER', N'MANAGER', N'WORKER', N'SUPPLIER', N'CONSUMER')
+            THROW 50225, 'Target role must be a valid FreshMilk user role.', 1;
         IF NOT EXISTS
         (
             SELECT 1 FROM dbo.Users

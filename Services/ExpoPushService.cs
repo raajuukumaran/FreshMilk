@@ -165,8 +165,8 @@ public sealed class ExpoPushService : IExpoPushService
     private static string NormalizeRole(string role)
     {
         var normalized = role.Trim().ToUpperInvariant();
-        if (normalized is not ("OWNER" or "SUPPLIER" or "CONSUMER"))
-            throw new ArgumentException("Role must be Owner, Supplier, or Consumer.");
+        if (normalized is not ("OWNER" or "MANAGER" or "WORKER" or "SUPPLIER" or "CONSUMER"))
+            throw new ArgumentException("Role must be Owner, Manager, Worker, Supplier, or Consumer.");
         return normalized;
     }
 

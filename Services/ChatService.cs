@@ -34,8 +34,8 @@ public sealed class ChatService : IChatService
     {
         if (actorUserId <= 0) throw new ArgumentException("Valid actor user ID is required.");
         var role = actorRole.Trim().ToUpperInvariant();
-        if (role is not ("OWNER" or "SUPPLIER" or "CONSUMER"))
-            throw new ArgumentException("Role must be Owner, Supplier, or Consumer.");
+        if (role is not ("OWNER" or "MANAGER" or "WORKER" or "SUPPLIER" or "CONSUMER"))
+            throw new ArgumentException("Role must be Owner, Manager, Worker, Supplier, or Consumer.");
         return role;
     }
 
@@ -52,10 +52,10 @@ public sealed class ChatService : IChatService
             throw new ArgumentException("Valid participant user ID is required.");
         var participantRole = request.ParticipantRole.Trim().ToUpperInvariant();
         var directOwnerChat = role != "OWNER" && participantRole == "OWNER";
-        if (role == "OWNER" && participantRole is not ("SUPPLIER" or "CONSUMER"))
-            throw new ArgumentException("Owners can start direct chats with suppliers and consumers.");
+        if (role == "OWNER" && participantRole == "OWNER")
+            throw new ArgumentException("You cannot start a chat with yourself.");
         if (role != "OWNER" && !directOwnerChat)
-            throw new ArgumentException("Peer chats require owner approval.");
+            throw new ArgumentException("Peer chats require the participant and owner to approve access.");
         if (request.ParticipantUserId == actorUserId)
             throw new ArgumentException("You cannot start a chat with yourself.");
         return _repository.OpenThreadAsync(
@@ -77,10 +77,8 @@ public sealed class ChatService : IChatService
         if (request.TargetUserId <= 0 || request.TargetUserId == actorUserId)
             throw new ArgumentException("Choose a different active user.");
         var targetRole = request.TargetRole.Trim().ToUpperInvariant();
-        if (targetRole is not ("SUPPLIER" or "CONSUMER"))
-            throw new ArgumentException("Chat requests must target a supplier or consumer.");
-        if (request.RelatedSupplyId is <= 0)
-            throw new ArgumentException("Invalid related supply ID.");
+        if (targetRole is not ("OWNER" or "MANAGER" or "WORKER" or "SUPPLIER" or "CONSUMER"))
+            throw new ArgumentException("Choose an active FreshMilk user.");
 
         request = new RequestChatAccessRequest
         {

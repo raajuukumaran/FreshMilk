@@ -31,6 +31,17 @@ public class UsersRepository : IUsersRepository
         return new SqlConnection(connectionString);
     }
 
+    private static string? NormalizeRole(string? role) =>
+        role?.Trim().ToLowerInvariant() switch
+        {
+            "owner" => "Owner",
+            "manager" => "Manager",
+            "worker" => "Worker",
+            "supplier" => "Supplier",
+            "consumer" => "Consumer",
+            _ => role?.Trim()
+        };
+
     private static void AddParameters(
         SqlCommand cmd,
         string action,
@@ -47,7 +58,7 @@ public class UsersRepository : IUsersRepository
             id.HasValue ? id.Value : DBNull.Value;
 
         cmd.Parameters.Add("@UserRole", SqlDbType.NVarChar, 20).Value =
-            user?.UserRole ?? (object?)role ?? DBNull.Value;
+            (object?)NormalizeRole(user?.UserRole ?? role) ?? DBNull.Value;
 
         cmd.Parameters.Add("@FullName", SqlDbType.NVarChar, 100).Value =
             (object?)user?.FullName ?? DBNull.Value;
@@ -279,11 +290,11 @@ public class UsersRepository : IUsersRepository
         string password,
         CancellationToken cancellationToken)
     {
-        if (!string.Equals(role, "supplier", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(role, "consumer", StringComparison.OrdinalIgnoreCase))
+        var normalizedRole = role?.Trim().ToLowerInvariant();
+        if (normalizedRole is not ("owner" or "manager" or "worker" or "supplier" or "consumer"))
         {
             throw new InvalidOperationException(
-                "Passwords can only be set for supplier and consumer accounts.");
+                "Password can only be set for a valid account role.");
         }
 
         var user = new VerifiedUser
@@ -300,7 +311,7 @@ public class UsersRepository : IUsersRepository
             SET PasswordHash = @PasswordHash
             OUTPUT INSERTED.UserId
             WHERE UserId = @UserId
-                AND UserRole IN (N'supplier', N'consumer');
+                AND LOWER(UserRole) IN (N'owner', N'manager', N'worker', N'supplier', N'consumer');
             """,
             connection);
 
@@ -341,7 +352,7 @@ public class UsersRepository : IUsersRepository
             SET ProfileImageUrl = @ProfileImageUrl,
                 UpdatedAt = SYSUTCDATETIME()
             WHERE UserId = @UserId
-                AND UserRole IN (N'owner', N'supplier', N'consumer');
+                AND LOWER(UserRole) IN (N'owner', N'manager', N'worker', N'supplier', N'consumer');
             """,
             connection);
         command.Parameters.Add(

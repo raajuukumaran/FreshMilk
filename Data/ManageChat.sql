@@ -50,7 +50,7 @@ BEGIN
         CONSTRAINT FK_ChatThreads_Participant
             FOREIGN KEY (ParticipantUserId) REFERENCES dbo.Users(UserId),
         CONSTRAINT CK_ChatThreads_ParticipantRole
-            CHECK (ParticipantRole IN (N'OWNER', N'SUPPLIER', N'CONSUMER')),
+            CHECK (ParticipantRole IN (N'OWNER', N'MANAGER', N'WORKER', N'SUPPLIER', N'CONSUMER')),
         CONSTRAINT CK_ChatThreads_ThreadKind
             CHECK (ThreadKind IN (N'OWNER', N'PEER', N'SUPPLY', N'DIRECT'))
     );
@@ -123,7 +123,26 @@ IF EXISTS
     ALTER TABLE dbo.ChatThreads DROP CONSTRAINT CK_ChatThreads_ParticipantRole;
 ALTER TABLE dbo.ChatThreads WITH CHECK
     ADD CONSTRAINT CK_ChatThreads_ParticipantRole
-        CHECK (ParticipantRole IN (N'OWNER', N'SUPPLIER', N'CONSUMER'));
+        CHECK (ParticipantRole IN (N'OWNER', N'MANAGER', N'WORKER', N'SUPPLIER', N'CONSUMER'));
+GO
+
+IF EXISTS
+(
+    SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.ChatThreads')
+      AND name = N'CK_ChatThreads_RequesterRole'
+)
+    ALTER TABLE dbo.ChatThreads DROP CONSTRAINT CK_ChatThreads_RequesterRole;
+GO
+
+UPDATE dbo.ChatThreads
+SET RequesterRole = UPPER(LTRIM(RTRIM(RequesterRole))),
+    ParticipantRole = UPPER(LTRIM(RTRIM(ParticipantRole)));
+GO
+
+ALTER TABLE dbo.ChatThreads WITH CHECK
+    ADD CONSTRAINT CK_ChatThreads_RequesterRole
+        CHECK (RequesterRole IN (N'OWNER', N'MANAGER', N'WORKER', N'SUPPLIER', N'CONSUMER'));
 GO
 
 IF NOT EXISTS
@@ -190,6 +209,39 @@ ALTER TABLE dbo.ChatAccessRequests WITH CHECK
     ADD CONSTRAINT CK_ChatAccessRequests_Status
         CHECK (RequestStatus IN
             (N'PENDING_TARGET', N'PENDING_OWNER', N'APPROVED', N'REJECTED'));
+GO
+
+IF EXISTS
+(
+    SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.ChatAccessRequests')
+      AND name = N'CK_ChatAccessRequests_RequesterRole'
+)
+    ALTER TABLE dbo.ChatAccessRequests DROP CONSTRAINT CK_ChatAccessRequests_RequesterRole;
+GO
+
+IF EXISTS
+(
+    SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.ChatAccessRequests')
+      AND name = N'CK_ChatAccessRequests_TargetRole'
+)
+    ALTER TABLE dbo.ChatAccessRequests DROP CONSTRAINT CK_ChatAccessRequests_TargetRole;
+GO
+
+UPDATE dbo.ChatAccessRequests
+SET RequesterRole = UPPER(LTRIM(RTRIM(RequesterRole))),
+    TargetRole = UPPER(LTRIM(RTRIM(TargetRole)));
+GO
+
+ALTER TABLE dbo.ChatAccessRequests WITH CHECK
+    ADD CONSTRAINT CK_ChatAccessRequests_RequesterRole
+        CHECK (RequesterRole IN (N'OWNER', N'MANAGER', N'WORKER', N'SUPPLIER', N'CONSUMER'));
+GO
+
+ALTER TABLE dbo.ChatAccessRequests WITH CHECK
+    ADD CONSTRAINT CK_ChatAccessRequests_TargetRole
+        CHECK (TargetRole IN (N'OWNER', N'MANAGER', N'WORKER', N'SUPPLIER', N'CONSUMER'));
 GO
 
 IF EXISTS
@@ -269,8 +321,8 @@ BEGIN
     IF @ActorUserId IS NULL OR @ActorUserId <= 0
         THROW 50200, 'A valid actor user ID is required.', 1;
 
-    IF @ActorRole NOT IN (N'OWNER', N'SUPPLIER', N'CONSUMER')
-        THROW 50201, 'Role must be Owner, Supplier, or Consumer.', 1;
+    IF @ActorRole NOT IN (N'OWNER', N'MANAGER', N'WORKER', N'SUPPLIER', N'CONSUMER')
+        THROW 50201, 'Role must be Owner, Manager, Worker, Supplier, or Consumer.', 1;
 
     IF NOT EXISTS
     (
@@ -342,6 +394,8 @@ BEGIN
               AND m.IsRead = 0
         ) AS unread
             WHERE t.IsOwnerApproved = 1
+              AND requester.IsActive = 1
+              AND participant.IsActive = 1
               AND
               (
                   t.RequesterUserId = @ActorUserId
@@ -358,8 +412,8 @@ BEGIN
         IF @ParticipantUserId IS NULL OR @ParticipantUserId <= 0
             THROW 50204, 'A valid chat participant is required.', 1;
 
-        IF @ParticipantRole NOT IN (N'OWNER', N'SUPPLIER', N'CONSUMER')
-            THROW 50205, 'Participant role must be Owner, Supplier, or Consumer.', 1;
+        IF @ParticipantRole NOT IN (N'OWNER', N'MANAGER', N'WORKER', N'SUPPLIER', N'CONSUMER')
+            THROW 50205, 'Participant role must be a valid FreshMilk user role.', 1;
 
         IF (@ParticipantRole = N'OWNER' AND @ActorRole = N'OWNER')
            OR (@ParticipantRole <> N'OWNER' AND @ActorRole <> N'OWNER')
@@ -582,8 +636,8 @@ BEGIN
     IF @ActorUserId IS NULL OR @ActorUserId <= 0
         THROW 50220, 'A valid actor user ID is required.', 1;
 
-    IF @ActorRole NOT IN (N'OWNER', N'SUPPLIER', N'CONSUMER')
-        THROW 50221, 'Role must be Owner, Supplier, or Consumer.', 1;
+    IF @ActorRole NOT IN (N'OWNER', N'MANAGER', N'WORKER', N'SUPPLIER', N'CONSUMER')
+        THROW 50221, 'Role must be Owner, Manager, Worker, Supplier, or Consumer.', 1;
 
     IF NOT EXISTS
     (
@@ -633,8 +687,8 @@ BEGIN
             THROW 50223, 'Owners can start a chat directly.', 1;
         IF @TargetUserId IS NULL OR @TargetUserId <= 0 OR @TargetUserId = @ActorUserId
             THROW 50224, 'Choose a different active user to request.', 1;
-        IF @TargetRole NOT IN (N'OWNER', N'SUPPLIER', N'CONSUMER')
-            THROW 50225, 'Target role must be Owner, Supplier, or Consumer.', 1;
+        IF @TargetRole NOT IN (N'OWNER', N'MANAGER', N'WORKER', N'SUPPLIER', N'CONSUMER')
+            THROW 50225, 'Target role must be a valid FreshMilk user role.', 1;
         IF NOT EXISTS
         (
             SELECT 1 FROM dbo.Users

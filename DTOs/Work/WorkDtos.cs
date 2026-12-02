@@ -34,11 +34,18 @@ public class SaveRouteStopRequest
     public string? Notes { get; set; }
 }
 
+public class SaveRouteStopsRequest
+{
+    public List<SaveRouteStopRequest> Stops { get; set; } = [];
+}
+
 public class SaveWorkAssignmentRequest
 {
     public long OwnerUserId { get; set; }
     public long ManagerUserId { get; set; }
     public long WorkerUserId { get; set; }
+    public List<long> SupplierUserIds { get; set; } = [];
+    public List<long> ConsumerUserIds { get; set; } = [];
     public long? RouteId { get; set; }
     public DateTime AssignmentDate { get; set; }
     public string WorkType { get; set; } = "both";
@@ -51,6 +58,11 @@ public class UpdateWorkStatusRequest
 {
     public string Status { get; set; } = "started";
     public string? Notes { get; set; }
+}
+
+public class UpdateRouteStopStatusRequest
+{
+    public string Status { get; set; } = string.Empty;
 }
 
 public class SaveWorkerLocationRequest

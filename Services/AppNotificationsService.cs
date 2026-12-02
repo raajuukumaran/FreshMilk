@@ -26,8 +26,8 @@ public sealed class AppNotificationsService : IAppNotificationsService
     {
         if (actorUserId <= 0) throw new ArgumentException("Valid actor user ID is required.");
         var role = actorRole.Trim().ToUpperInvariant();
-        if (role is not ("OWNER" or "SUPPLIER" or "CONSUMER"))
-            throw new ArgumentException("Role must be Owner, Supplier, or Consumer.");
+        if (role is not ("OWNER" or "MANAGER" or "WORKER" or "SUPPLIER" or "CONSUMER"))
+            throw new ArgumentException("Role must be Owner, Manager, Worker, Supplier, or Consumer.");
         return role;
     }
 

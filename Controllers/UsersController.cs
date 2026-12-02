@@ -95,6 +95,7 @@ public class UsersController : ControllerBase
         CancellationToken cancellationToken)
     {
         request.PhoneNumber = request.PhoneNumber?.Trim() ?? string.Empty;
+        request.Email = request.Email?.Trim();
         if (await _repository.PhoneNumberExistsAsync(
             request.PhoneNumber, null, cancellationToken))
         {
@@ -159,6 +160,7 @@ public class UsersController : ControllerBase
         try
         {
             request.PhoneNumber = request.PhoneNumber?.Trim() ?? string.Empty;
+            request.Email = request.Email?.Trim();
             if (await _repository.PhoneNumberExistsAsync(
                 request.PhoneNumber, id, cancellationToken))
             {

@@ -124,50 +124,49 @@ public class AuthRepository : IAuthRepository
 
         await connection.OpenAsync(cancellationToken);
 
-        await using var reader =
-            await command.ExecuteReaderAsync(cancellationToken);
-
-        if (!await reader.ReadAsync(cancellationToken))
+        VerifyOtpResult result;
+        VerifiedUser? user = null;
+        await using (var reader =
+            await command.ExecuteReaderAsync(cancellationToken))
         {
-            throw new InvalidOperationException(
-                "The verification procedure returned no result.");
+            if (!await reader.ReadAsync(cancellationToken))
+            {
+                throw new InvalidOperationException(
+                    "The verification procedure returned no result.");
+            }
+
+            result = new VerifyOtpResult
+            {
+                Success = Convert.ToBoolean(reader["Success"]),
+                Message = Convert.ToString(reader["Message"])
+                    ?? "Verification completed."
+            };
+
+            if (!result.Success)
+            {
+                return result;
+            }
+
+            user = new VerifiedUser
+            {
+                UserId = Convert.ToInt32(reader["UserId"]),
+                PhoneNumber = reader["PhoneNumber"] is DBNull
+                    ? null
+                    : Convert.ToString(reader["PhoneNumber"]),
+                FullName = reader["FullName"] is DBNull
+                    ? null
+                    : Convert.ToString(reader["FullName"]),
+                UserRole = reader["UserRole"] is DBNull
+                    ? null
+                    : Convert.ToString(reader["UserRole"]),
+                ProfileImageUrl = GetOptionalString(reader, "ProfileImageUrl")
+            };
         }
 
-        var result = new VerifyOtpResult
-        {
-            Success = Convert.ToBoolean(reader["Success"]),
-
-            Message = Convert.ToString(reader["Message"])
-                ?? "Verification completed."
-        };
-
-        // Failed verification returns no user details.
-        if (!result.Success)
-        {
-            return result;
-        }
-
-        result.User = new VerifiedUser
-        {
-            UserId = Convert.ToInt32(reader["UserId"]),
-
-            PhoneNumber = reader["PhoneNumber"] is DBNull
-                ? null
-                : Convert.ToString(reader["PhoneNumber"]),
-
-            FullName = reader["FullName"] is DBNull
-                ? null
-                : Convert.ToString(reader["FullName"]),
-
-            UserRole = reader["UserRole"] is DBNull
-                ? null
-                : Convert.ToString(reader["UserRole"]),
-
-            ProfileImageUrl = GetOptionalString(reader, "ProfileImageUrl")
-        };
-
-        await UpdateLastLoginAsync(connection, result.User.UserId, cancellationToken);
-
+        var verifiedUser = user ?? throw new InvalidOperationException(
+            "The verification procedure returned no user details for a successful verification.");
+        result.User = verifiedUser;
+        await UpdateLastLoginAsync(connection, verifiedUser.UserId, cancellationToken);
         return result;
     }
 
@@ -189,7 +188,7 @@ public class AuthRepository : IAuthRepository
             FROM dbo.Users
             WHERE PhoneNumber = @MobileNumber
                 AND IsActive = 1
-                AND UserRole IN (N'owner', N'manager', N'worker', N'supplier', N'consumer');
+                AND UserRole IN (N'Owner', N'Manager', N'Worker', N'Supplier', N'Consumer');
             """,
             connection);
 
@@ -287,7 +286,7 @@ public class AuthRepository : IAuthRepository
             FROM dbo.Users
             WHERE PhoneNumber = @MobileNumber
                 AND IsActive = 1
-                AND UserRole IN (N'owner', N'manager', N'worker', N'supplier', N'consumer');
+                AND UserRole IN (N'Owner', N'Manager', N'Worker', N'Supplier', N'Consumer');
             """,
             connection);
         selectCommand.Parameters.Add(
@@ -385,7 +384,7 @@ public class AuthRepository : IAuthRepository
             SET PasswordHash = @PasswordHash,
                 UpdatedAt = CONVERT(DATETIME2, SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'India Standard Time')
             WHERE UserId = @UserId
-                AND UserRole IN (N'owner', N'manager', N'worker', N'supplier', N'consumer')
+                AND UserRole IN (N'Owner', N'Manager', N'Worker', N'Supplier', N'Consumer')
                 AND PasswordHash = @PreviousCredential;
             """,
             connection);

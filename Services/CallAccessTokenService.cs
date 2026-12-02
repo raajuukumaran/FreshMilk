@@ -19,7 +19,7 @@ public sealed class CallAccessTokenService : ICallAccessTokenService
     {
         if (userId <= 0) throw new ArgumentOutOfRangeException(nameof(userId));
         var normalizedRole = role?.Trim().ToUpperInvariant();
-        if (normalizedRole is not ("OWNER" or "SUPPLIER" or "CONSUMER"))
+        if (normalizedRole is not ("OWNER" or "MANAGER" or "WORKER" or "SUPPLIER" or "CONSUMER"))
             throw new ArgumentException("A valid user role is required.", nameof(role));
 
         var payload = JsonSerializer.Serialize(new TokenPayload(
@@ -41,7 +41,7 @@ public sealed class CallAccessTokenService : ICallAccessTokenService
             if (payload is null ||
                 payload.UserId <= 0 ||
                 payload.ExpiresAt <= DateTimeOffset.UtcNow.ToUnixTimeSeconds() ||
-                payload.Role is not ("OWNER" or "SUPPLIER" or "CONSUMER"))
+                payload.Role is not ("OWNER" or "MANAGER" or "WORKER" or "SUPPLIER" or "CONSUMER"))
             {
                 return false;
             }
